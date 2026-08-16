@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Doctordle: MSK Anatomy</title>
+    <title>Doctordle: Back &amp; Upper Limb</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
@@ -264,13 +264,13 @@
 
 <header>
     <div class="logo">Doctor<span>dle</span></div>
-    <div class="tagline">MSK Anatomy &bull; Back &amp; Upper Limb</div>
+    <div class="tagline">Back &amp; Upper Limb &bull; Clinical Anatomy</div>
 </header>
 
 <div class="filter-bar" id="filter-bar" style="display:none;">
-    <button class="filter-btn active" data-topic="ALL"   onclick="setFilter('ALL', this)">All lectures <span class="count" id="cnt-ALL"></span></button>
-    <button class="filter-btn"        data-topic="MSK01" onclick="setFilter('MSK01', this)">MSK01 &middot; Back &amp; Upper Limb I <span class="count" id="cnt-MSK01"></span></button>
-    <button class="filter-btn"        data-topic="MSK04" onclick="setFilter('MSK04', this)">MSK04 &middot; Upper Limb II <span class="count" id="cnt-MSK04"></span></button>
+    <button class="filter-btn active" data-topic="ALL" onclick="setFilter('ALL', this)">Everything <span class="count" id="cnt-ALL"></span></button>
+    <button class="filter-btn" data-topic="Lecture 1" onclick="setFilter('Lecture 1', this)">Back, shoulder &amp; arm <span class="count" id="cnt-L1"></span></button>
+    <button class="filter-btn" data-topic="Lecture 2" onclick="setFilter('Lecture 2', this)">Vessels, plexus, forearm &amp; hand <span class="count" id="cnt-L2"></span></button>
 </div>
 
 <div class="card">
@@ -338,7 +338,7 @@
 </div>
 
 <p class="footnote">
-    Built from MSK01 (Back &amp; Upper Limb I) and MSK04 (Upper Limb II).
+    103 cases across the back, shoulder, arm, forearm and hand.
     Six clues per case &mdash; each wrong guess reveals the next one.
 </p>
 
@@ -447,9 +447,9 @@
             answerList = [...new Set(caseBank.map(c => c.answer))]
                 .sort((a, b) => a.localeCompare(b));
 
-            document.getElementById('cnt-ALL').textContent   = '(' + caseBank.length + ')';
-            document.getElementById('cnt-MSK01').textContent = '(' + caseBank.filter(c => c.topic === 'MSK01').length + ')';
-            document.getElementById('cnt-MSK04').textContent = '(' + caseBank.filter(c => c.topic === 'MSK04').length + ')';
+            document.getElementById('cnt-ALL').textContent = '(' + caseBank.length + ')';
+            document.getElementById('cnt-L1').textContent  = '(' + caseBank.filter(c => c.topic === 'Lecture 1').length + ')';
+            document.getElementById('cnt-L2').textContent  = '(' + caseBank.filter(c => c.topic === 'Lecture 2').length + ')';
 
             document.getElementById('loading-area').style.display = 'none';
             document.getElementById('filter-bar').style.display   = 'flex';
