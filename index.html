@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctordle: MSK Anatomy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --teal: #0d9488;
+            --teal-light: #ccfbf1;
+            --teal-dark: #0f766e;
+            --red: #dc2626;
+            --red-light: #fee2e2;
+            --green: #16a34a;
+            --green-light: #dcfce7;
+            --blue: #2563eb;
+            --blue-light: #dbeafe;
+            --text: #111827;
+            --text-muted: #6b7280;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --border: #e5e7eb;
+            --clue-unlocked: #f0fdfa;
+            --clue-locked: #f9fafb;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 32px 16px 64px;
+        }
+
+        header { text-align: center; margin-bottom: 20px; }
+        .logo { font-family: 'DM Serif Display', serif; font-size: 38px; color: var(--text); letter-spacing: -1px; }
+        .logo span { color: var(--teal); }
+        .tagline { font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-top: 4px; }
+
+        /* ── Lecture filter ── */
+        .filter-bar {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+            margin-bottom: 20px; width: 100%; max-width: 580px;
+        }
+        .filter-btn {
+            padding: 8px 14px; border-radius: 999px; cursor: pointer;
+            font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+            background: var(--surface); color: var(--text-muted);
+            border: 1.5px solid var(--border);
+            transition: all 0.15s;
+        }
+        .filter-btn:hover { border-color: var(--teal); color: var(--teal); }
+        .filter-btn.active { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 600; }
+        .filter-btn .count { opacity: 0.7; font-size: 12px; }
+
+        .card {
+            background: var(--surface);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            padding: 28px;
+            width: 100%;
+            max-width: 580px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04);
+        }
+
+        /* ── Progress dots ── */
+        .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .progress-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+        .guess-dots { display: flex; gap: 6px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border); transition: background 0.3s; }
+        .dot.used    { background: var(--red); }
+        .dot.correct { background: var(--green); }
+
+        /* ── Session counter ── */
+        .session-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding: 8px 12px;
+            background: var(--clue-locked);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .session-text { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+        .session-text strong { color: var(--teal); }
+        .session-progress {
+            height: 4px; flex: 1; margin: 0 12px;
+            background: var(--border); border-radius: 4px; overflow: hidden;
+        }
+        .session-progress-fill {
+            height: 100%; background: var(--teal); border-radius: 4px;
+            transition: width 0.4s ease;
+        }
+
+        /* ── Category badge ── */
+        .answer-type {
+            display: flex; align-items: center; gap: 8px;
+            margin-bottom: 16px; padding: 10px 14px;
+            background: var(--clue-locked); border: 1px dashed var(--border);
+            border-radius: 10px;
+        }
+        .answer-type-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 600; }
+        .badge {
+            display: inline-block; padding: 4px 12px; border-radius: 999px;
+            font-size: 12px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;
+        }
+        .badge.nerve     { background: #fef3c7; color: #92400e; }
+        .badge.muscle    { background: #fee2e2; color: #991b1b; }
+        .badge.artery    { background: #fecaca; color: #7f1d1d; }
+        .badge.vein      { background: #dbeafe; color: #1e40af; }
+        .badge.lymphatic { background: #dcfce7; color: #166534; }
+        .badge.space     { background: #e0e7ff; color: #3730a3; }
+        .badge.bone      { background: #f3f4f6; color: #374151; }
+        .badge.joint     { background: #ede9fe; color: #5b21b6; }
+        .topic-tag { margin-left: auto; font-size: 11px; color: var(--text-muted); }
+
+        /* ── Clues ── */
+        .clues-container { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+        .clue-row { display: flex; gap: 10px; align-items: flex-start; }
+        .clue-number {
+            min-width: 24px; height: 24px; border-radius: 50%;
+            background: var(--teal); color: white; font-size: 11px; font-weight: 600;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; margin-top: 10px;
+        }
+        .clue-box {
+            flex: 1; border-radius: 10px; padding: 12px 14px;
+            font-size: 15px; line-height: 1.5; color: var(--text);
+            border: 1px solid var(--border); background: var(--clue-unlocked);
+            animation: revealClue 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .clue-row.locked .clue-number { background: var(--border); }
+        .clue-row.locked .clue-box { background: var(--clue-locked); color: var(--text-muted); font-style: italic; }
+        @keyframes revealClue { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ── Input + autocomplete ── */
+        .input-area { display: flex; gap: 8px; position: relative; }
+        .input-wrapper { flex: 1; position: relative; }
+
+        .guess-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            color: var(--text);
+            background: var(--surface);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .guess-input:focus { border-color: var(--teal); }
+        .guess-input::placeholder { color: #9ca3af; }
+        .guess-input.open { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-color: transparent; }
+
+        .autocomplete-dropdown {
+            display: none;
+            position: absolute;
+            top: 100%; left: 0; right: 0;
+            background: var(--surface);
+            border: 1.5px solid var(--teal);
+            border-top: none;
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+            max-height: 240px;
+            overflow-y: auto;
+            z-index: 100;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+        }
+        .autocomplete-dropdown.visible { display: block; }
+
+        .ac-item {
+            padding: 10px 16px;
+            font-size: 15px;
+            color: var(--text);
+            cursor: pointer;
+            border-bottom: 1px solid var(--border);
+            transition: background 0.12s;
+        }
+        .ac-item:last-child { border-bottom: none; }
+        .ac-item:hover, .ac-item.active { background: var(--clue-unlocked); }
+        .ac-item mark { background: none; color: var(--teal); font-weight: 600; }
+
+        .submit-btn {
+            padding: 12px 22px;
+            background: var(--teal); color: white; border: none;
+            border-radius: 10px; font-family: 'DM Sans', sans-serif;
+            font-size: 15px; font-weight: 600; cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            white-space: nowrap; align-self: flex-start;
+        }
+        .submit-btn:hover  { background: var(--teal-dark); }
+        .submit-btn:active { transform: scale(0.97); }
+
+        .skip-btn {
+            display: block; width: 100%; margin-top: 10px;
+            padding: 8px; background: none; border: none;
+            color: var(--text-muted); font-family: 'DM Sans', sans-serif;
+            font-size: 13px; cursor: pointer; text-decoration: underline;
+        }
+        .skip-btn:hover { color: var(--red); }
+
+        .wrong-flash { animation: wrongShake 0.4s ease; }
+        @keyframes wrongShake {
+            0%,100% { transform: translateX(0); }
+            20%      { transform: translateX(-6px); }
+            60%      { transform: translateX(6px); }
+        }
+
+        /* ── Result + explanation ── */
+        .result-banner { display: none; margin-top: 18px; border-radius: 10px; padding: 14px 18px; font-size: 15px; font-weight: 600; text-align: center; }
+        .result-banner.win  { background: var(--green-light); color: var(--green); }
+        .result-banner.lose { background: var(--red-light);   color: var(--red); }
+
+        .explanation { display: none; margin-top: 16px; padding: 16px; background: var(--blue-light); border-radius: 10px; border-left: 3px solid var(--blue); }
+        .explanation-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--blue); margin-bottom: 6px; }
+        .explanation-text { font-size: 14px; line-height: 1.65; color: #1e3a5f; }
+        .high-yield-badge { display: inline-block; margin-top: 10px; padding: 6px 12px; background: #1d4ed8; color: white; font-size: 12px; font-weight: 600; border-radius: 8px; line-height: 1.5; }
+
+        /* ── All cases done banner ── */
+        .all-done { display: none; text-align: center; padding: 32px 16px; }
+        .all-done-icon { font-size: 40px; margin-bottom: 12px; }
+        .all-done h2 { font-family: 'DM Serif Display', serif; font-size: 24px; color: var(--text); margin-bottom: 8px; }
+        .all-done p { font-size: 15px; color: var(--text-muted); margin-bottom: 20px; }
+        .final-score { font-size: 17px; color: var(--text); margin-bottom: 20px; }
+        .final-score strong { color: var(--teal); font-size: 22px; }
+
+        .play-again-btn {
+            display: none; width: 100%; margin-top: 14px; padding: 13px;
+            background: var(--text); color: white; border: none; border-radius: 10px;
+            font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+            cursor: pointer; transition: background 0.2s, transform 0.1s;
+        }
+        .play-again-btn:hover  { background: #374151; }
+        .play-again-btn:active { transform: scale(0.98); }
+
+        .restart-btn {
+            display: inline-block; padding: 13px 28px;
+            background: var(--teal); color: white; border: none; border-radius: 10px;
+            font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+            cursor: pointer; transition: background 0.2s, transform 0.1s;
+        }
+        .restart-btn:hover  { background: var(--teal-dark); }
+        .restart-btn:active { transform: scale(0.98); }
+
+        /* ── Loading / Error ── */
+        .loading { text-align: center; padding: 40px 0; }
+        .loading-icon { font-size: 36px; animation: pulse 1.2s ease-in-out infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .loading p { margin-top: 12px; color: var(--text-muted); font-size: 15px; }
+        .error-msg { text-align: center; color: var(--red); padding: 20px 0; font-size: 15px; }
+
+        .footnote { margin-top: 18px; font-size: 12px; color: var(--text-muted); text-align: center; max-width: 580px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">Doctor<span>dle</span></div>
+    <div class="tagline">MSK Anatomy &bull; Back &amp; Upper Limb</div>
+</header>
+
+<div class="filter-bar" id="filter-bar" style="display:none;">
+    <button class="filter-btn active" data-topic="ALL"   onclick="setFilter('ALL', this)">All lectures <span class="count" id="cnt-ALL"></span></button>
+    <button class="filter-btn"        data-topic="MSK01" onclick="setFilter('MSK01', this)">MSK01 &middot; Back &amp; Upper Limb I <span class="count" id="cnt-MSK01"></span></button>
+    <button class="filter-btn"        data-topic="MSK04" onclick="setFilter('MSK04', this)">MSK04 &middot; Upper Limb II <span class="count" id="cnt-MSK04"></span></button>
+</div>
+
+<div class="card">
+    <div id="loading-area" class="loading">
+        <div class="loading-icon">&#129460;</div>
+        <p>Loading cases&hellip;</p>
+    </div>
+
+    <div id="game-area" style="display:none;">
+
+        <!-- Session progress bar -->
+        <div class="session-bar" id="session-bar">
+            <span class="session-text" id="session-text">Case <strong>1</strong></span>
+            <div class="session-progress">
+                <div class="session-progress-fill" id="session-fill" style="width:0%"></div>
+            </div>
+            <span class="session-text" id="session-score"></span>
+        </div>
+
+        <!-- What kind of structure is the answer? -->
+        <div class="answer-type">
+            <span class="answer-type-label">Answer is a</span>
+            <span class="badge" id="category-badge">&nbsp;</span>
+            <span class="topic-tag" id="topic-tag"></span>
+        </div>
+
+        <div class="progress-header">
+            <span class="progress-label">Clues revealed</span>
+            <div class="guess-dots" id="dots"></div>
+        </div>
+
+        <div class="clues-container" id="clues-container"></div>
+
+        <div class="input-area" id="input-area">
+            <div class="input-wrapper">
+                <input class="guess-input" id="guess-input"
+                       placeholder="Name the structure&hellip;"
+                       autocomplete="off" spellcheck="false">
+                <div class="autocomplete-dropdown" id="ac-dropdown"></div>
+            </div>
+            <button class="submit-btn" onclick="makeGuess()">Guess</button>
+        </div>
+        <button class="skip-btn" id="skip-btn" onclick="giveUp()">Give up &amp; show the answer</button>
+
+        <div class="result-banner" id="result-banner"></div>
+
+        <div class="explanation" id="explanation">
+            <div class="explanation-label">Explanation</div>
+            <div class="explanation-text" id="explanation-text"></div>
+        </div>
+
+        <button class="play-again-btn" id="play-again-btn" onclick="nextCase()">
+            Next case &rarr;
+        </button>
+    </div>
+
+    <!-- Shown when the deck is exhausted -->
+    <div class="all-done" id="all-done">
+        <div class="all-done-icon">&#127891;</div>
+        <h2>You've seen every case!</h2>
+        <p>You worked through all <span id="all-done-count"></span> cases in this set.</p>
+        <div class="final-score" id="final-score"></div>
+        <button class="restart-btn" onclick="restartDeck()">Start over &rarr;</button>
+    </div>
+</div>
+
+<p class="footnote">
+    Built from MSK01 (Back &amp; Upper Limb I) and MSK04 (Upper Limb II).
+    Six clues per case &mdash; each wrong guess reveals the next one.
+</p>
+
+<script>
+    const MAX_GUESSES = 6;
+    let caseBank      = [];   // every case loaded from the CSV
+    let activeBank    = [];   // cases matching the current lecture filter
+    let answerList    = [];   // autocomplete source (always the FULL bank)
+    let shuffledDeck  = [];
+    let currentCase   = null;
+    let currentFilter = 'ALL';
+    let casesPlayed   = 0;
+    let casesCorrect  = 0;
+    let guessesTaken  = 0;
+    let gameOver      = false;
+    let acIndex       = -1;
+
+    /* ── Normalize a typed answer so small variations still count ──
+       lowercases, strips punctuation and abbreviation periods, drops a
+       leading "the", and collapses runs of whitespace.                */
+    function norm(s) {
+        return (s || '')
+            .toLowerCase()
+            .replace(/&/g, ' and ')
+            .replace(/[^a-z0-9]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .replace(/^the /, '');
+    }
+
+    /* ── CSV parser (RFC 4180) ──
+       Handles quoted fields, commas and newlines inside quotes, and ""
+       escaped quotes. Replaces the PapaParse CDN script so the page has no
+       external dependency and cannot hang on "Loading cases..." if a CDN
+       is slow, blocked, or offline.                                      */
+    function parseCSV(text) {
+        text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+        const rows = [];
+        let row = [], field = '', inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (inQuotes) {
+                if (ch === '"') {
+                    if (text[i + 1] === '"') { field += '"'; i++; }
+                    else inQuotes = false;
+                } else field += ch;
+            } else if (ch === '"') {
+                inQuotes = true;
+            } else if (ch === ',') {
+                row.push(field); field = '';
+            } else if (ch === '\n') {
+                row.push(field); field = '';
+                if (row.some(v => v.trim() !== '')) rows.push(row);
+                row = [];
+            } else field += ch;
+        }
+        row.push(field);
+        if (row.some(v => v.trim() !== '')) rows.push(row);
+        if (!rows.length) return [];
+
+        const headers = rows.shift().map(h =>
+            h.toLowerCase().trim().replace(/ /g, '_'));
+        return rows.map(r => {
+            const o = {};
+            headers.forEach((h, i) => { o[h] = (r[i] !== undefined ? r[i] : '').trim(); });
+            return o;
+        });
+    }
+
+    /* ── Load CSV ── */
+    fetch("cases.csv")
+        .then(res => {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.text();
+        })
+        .then(text => {
+            const valid = parseCSV(text).filter(r => r.answer && r.answer.trim());
+            if (!valid.length) {
+                showError("cases.csv loaded but no valid cases were found. Check the column headers.");
+                return;
+            }
+
+            caseBank = valid.map(r => ({
+                answer: r.answer.trim(),
+                category: (r.category || "Structure").trim(),
+                topic: (r.topic || "").trim(),
+                // NOTE: split on semicolons OR commas so multi-word aliases
+                // containing neither get lost. The GI version split on commas
+                // only, which silently broke every semicolon-separated alias.
+                accepted: (r.accepted_answers || "")
+                    .split(/[;,]/).map(norm).filter(Boolean),
+                clues: [
+                    r.clue_1 || "Clue 1 missing",
+                    r.clue_2 || "Clue 2 missing",
+                    r.clue_3 || "Clue 3 missing",
+                    r.clue_4 || "Clue 4 missing",
+                    r.clue_5 || "Clue 5 missing",
+                    r.clue_6 || "Clue 6 missing",
+                ],
+                explanation: r.explanation || "No explanation provided.",
+                high_yield: r.high_yield || ""
+            }));
+
+            // Autocomplete always offers every answer in the bank, so the
+            // lecture filter never narrows the option list and leaks a hint.
+            answerList = [...new Set(caseBank.map(c => c.answer))]
+                .sort((a, b) => a.localeCompare(b));
+
+            document.getElementById('cnt-ALL').textContent   = '(' + caseBank.length + ')';
+            document.getElementById('cnt-MSK01').textContent = '(' + caseBank.filter(c => c.topic === 'MSK01').length + ')';
+            document.getElementById('cnt-MSK04').textContent = '(' + caseBank.filter(c => c.topic === 'MSK04').length + ')';
+
+            document.getElementById('loading-area').style.display = 'none';
+            document.getElementById('filter-bar').style.display   = 'flex';
+            document.getElementById('game-area').style.display     = 'block';
+
+            buildDots();
+            buildClueSlots();
+            initAutocomplete();
+            setFilter('ALL', document.querySelector('.filter-btn[data-topic="ALL"]'));
+        })
+        .catch(err => {
+            showError("Could not load cases.csv (" + err.message + "). " +
+                      "Make sure cases.csv sits in the same folder as index.html. " +
+                      "If you opened this file directly from your computer, browsers block " +
+                      "the file from loading &mdash; view it through the GitHub Pages link instead.");
+        });
+
+    function showError(msg) {
+        document.getElementById('loading-area').innerHTML = '<p class="error-msg">' + msg + '</p>';
+    }
+
+    /* ── Lecture filter ── */
+    function setFilter(topic, btn) {
+        currentFilter = topic;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        activeBank = (topic === 'ALL')
+            ? caseBank.slice()
+            : caseBank.filter(c => c.topic === topic);
+        document.getElementById('all-done-count').textContent = activeBank.length;
+        restartDeck();
+    }
+
+    /* ── Shuffle (Fisher-Yates) ── */
+    function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    function restartDeck() {
+        shuffledDeck = shuffle(activeBank);
+        casesPlayed  = 0;
+        casesCorrect = 0;
+        document.getElementById('all-done').style.display  = 'none';
+        document.getElementById('game-area').style.display = 'block';
+        startNextCase();
+    }
+
+    function startNextCase() {
+        if (shuffledDeck.length === 0) {
+            document.getElementById('game-area').style.display = 'none';
+            const done = document.getElementById('all-done');
+            document.getElementById('final-score').innerHTML =
+                'You got <strong>' + casesCorrect + ' / ' + casesPlayed + '</strong> without running out of clues.';
+            done.style.display = 'block';
+            return;
+        }
+
+        currentCase  = shuffledDeck.pop();
+        casesPlayed++;
+        guessesTaken = 0;
+        gameOver     = false;
+
+        updateSessionBar();
+
+        const badge = document.getElementById('category-badge');
+        badge.textContent = currentCase.category;
+        badge.className   = 'badge ' + currentCase.category.toLowerCase();
+        document.getElementById('topic-tag').textContent = currentCase.topic;
+
+        for (let i = 0; i < MAX_GUESSES; i++) {
+            document.getElementById('dot-' + i).className = 'dot';
+            document.getElementById('clue-row-' + i).className = 'clue-row locked';
+            document.getElementById('clue-' + i).textContent = 'Clue locked…';
+        }
+
+        unlockClue(0);
+
+        const input = document.getElementById('guess-input');
+        input.value = '';
+        input.placeholder = 'Name the structure…';
+        input.disabled = false;
+        closeDropdown();
+
+        document.getElementById('input-area').style.display     = 'flex';
+        document.getElementById('skip-btn').style.display        = 'block';
+        document.getElementById('result-banner').style.display  = 'none';
+        document.getElementById('explanation').style.display    = 'none';
+        document.getElementById('play-again-btn').style.display = 'none';
+
+        input.focus();
+    }
+
+    function nextCase() { startNextCase(); }
+
+    function updateSessionBar() {
+        const total = activeBank.length;
+        const pct   = Math.round(((casesPlayed - 1) / total) * 100);
+        document.getElementById('session-text').innerHTML =
+            'Case <strong>' + casesPlayed + '</strong> of ' + total;
+        document.getElementById('session-fill').style.width = pct + '%';
+        document.getElementById('session-score').innerHTML =
+            '<strong>' + casesCorrect + '</strong> correct';
+    }
+
+    /* ── Autocomplete ── */
+    function initAutocomplete() {
+        const input    = document.getElementById('guess-input');
+        const dropdown = document.getElementById('ac-dropdown');
+
+        input.addEventListener('input', () => {
+            const query = input.value.trim();
+            if (!query) { closeDropdown(); return; }
+            const matches = getMatches(query);
+            if (!matches.length) { closeDropdown(); return; }
+            renderDropdown(matches, query);
+        });
+
+        input.addEventListener('keydown', e => {
+            const items = dropdown.querySelectorAll('.ac-item');
+            if (!items.length) {
+                if (e.key === 'Enter') makeGuess();
+                return;
+            }
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                acIndex = Math.min(acIndex + 1, items.length - 1);
+                updateActive(items);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                acIndex = Math.max(acIndex - 1, -1);
+                updateActive(items);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (acIndex >= 0 && items[acIndex]) {
+                    selectItem(items[acIndex].dataset.value);
+                } else {
+                    makeGuess();
+                }
+            } else if (e.key === 'Escape') {
+                closeDropdown();
+            }
+        });
+
+        document.addEventListener('click', e => {
+            if (!e.target.closest('.input-wrapper')) closeDropdown();
+        });
+    }
+
+    function getMatches(query) {
+        const words = norm(query).split(' ').filter(Boolean);
+        if (!words.length) return [];
+        return answerList.filter(ans => {
+            if (words.every(w => norm(ans).includes(w))) return true;
+            const c = caseBank.find(x => x.answer === ans);
+            return c && c.accepted.some(alias => words.every(w => alias.includes(w)));
+        }).slice(0, 8);
+    }
+
+    function renderDropdown(matches, query) {
+        const dropdown = document.getElementById('ac-dropdown');
+        const input    = document.getElementById('guess-input');
+        acIndex = -1;
+        dropdown.innerHTML = '';
+        matches.forEach(ans => {
+            const div = document.createElement('div');
+            div.className     = 'ac-item';
+            div.dataset.value = ans;
+            div.innerHTML     = highlight(ans, query);
+            div.addEventListener('mousedown', e => { e.preventDefault(); selectItem(ans); });
+            dropdown.appendChild(div);
+        });
+        dropdown.classList.add('visible');
+        input.classList.add('open');
+    }
+
+    function highlight(ans, query) {
+        const words = query.trim().split(/\s+/).filter(Boolean);
+        let result = ans;
+        words.forEach(w => {
+            const re = new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+            result = result.replace(re, '<mark>$1</mark>');
+        });
+        return result;
+    }
+
+    function updateActive(items) {
+        items.forEach((el, i) => el.classList.toggle('active', i === acIndex));
+        if (acIndex >= 0) items[acIndex].scrollIntoView({ block: 'nearest' });
+    }
+
+    function selectItem(value) {
+        document.getElementById('guess-input').value = value;
+        closeDropdown();
+        document.getElementById('guess-input').focus();
+    }
+
+    function closeDropdown() {
+        document.getElementById('ac-dropdown').classList.remove('visible');
+        document.getElementById('guess-input').classList.remove('open');
+        acIndex = -1;
+    }
+
+    /* ── Skeleton builders ── */
+    function buildDots() {
+        const el = document.getElementById('dots');
+        el.innerHTML = '';
+        for (let i = 0; i < MAX_GUESSES; i++) {
+            const d = document.createElement('div');
+            d.className = 'dot';
+            d.id = 'dot-' + i;
+            el.appendChild(d);
+        }
+    }
+
+    function buildClueSlots() {
+        const el = document.getElementById('clues-container');
+        el.innerHTML = '';
+        for (let i = 0; i < MAX_GUESSES; i++) {
+            const row = document.createElement('div');
+            row.className = 'clue-row locked';
+            row.id = 'clue-row-' + i;
+            row.innerHTML =
+                '<div class="clue-number">' + (i + 1) + '</div>' +
+                '<div class="clue-box" id="clue-' + i + '">Clue locked…</div>';
+            el.appendChild(row);
+        }
+    }
+
+    /* ── Game logic ── */
+    function unlockClue(index) {
+        document.getElementById('clue-row-' + index).className = 'clue-row';
+        document.getElementById('clue-' + index).textContent   = currentCase.clues[index];
+    }
+
+    function makeGuess() {
+        if (gameOver) return;
+        closeDropdown();
+
+        const input = document.getElementById('guess-input');
+        const guess = norm(input.value);
+        if (!guess) return;
+        input.value = '';
+
+        const accepted = new Set([
+            ...currentCase.accepted,
+            norm(currentCase.answer)
+        ]);
+
+        if (accepted.has(guess)) {
+            document.getElementById('dot-' + guessesTaken).className = 'dot correct';
+            casesCorrect++;
+            endGame(true);
+            return;
+        }
+
+        document.getElementById('dot-' + guessesTaken).className = 'dot used';
+        guessesTaken++;
+
+        if (guessesTaken < MAX_GUESSES) {
+            unlockClue(guessesTaken);
+            const rem = MAX_GUESSES - guessesTaken;
+            input.placeholder = 'Incorrect — ' + rem + ' guess' + (rem !== 1 ? 'es' : '') + ' left';
+            input.classList.add('wrong-flash');
+            input.addEventListener('animationend', () => input.classList.remove('wrong-flash'), { once: true });
+        } else {
+            endGame(false);
+        }
+    }
+
+    function giveUp() {
+        if (gameOver) return;
+        for (let i = guessesTaken; i < MAX_GUESSES; i++) {
+            document.getElementById('dot-' + i).className = 'dot used';
+        }
+        endGame(false);
+    }
+
+    function endGame(won) {
+        gameOver = true;
+
+        const pct = Math.round((casesPlayed / activeBank.length) * 100);
+        document.getElementById('session-fill').style.width = pct + '%';
+        document.getElementById('session-score').innerHTML =
+            '<strong>' + casesCorrect + '</strong> correct';
+
+        document.getElementById('input-area').style.display = 'none';
+        document.getElementById('skip-btn').style.display    = 'none';
+        for (let i = 0; i < MAX_GUESSES; i++) unlockClue(i);
+
+        const banner = document.getElementById('result-banner');
+        banner.style.display = 'block';
+        banner.className = won ? 'result-banner win' : 'result-banner lose';
+        banner.textContent = won
+            ? 'Correct — ' + currentCase.answer
+            : 'The answer was: ' + currentCase.answer;
+
+        const expText = document.getElementById('explanation-text');
+        expText.innerHTML = escapeHtml(currentCase.explanation) +
+            (currentCase.high_yield
+                ? '<br><span class="high-yield-badge">High yield: ' + escapeHtml(currentCase.high_yield) + '</span>'
+                : '');
+        document.getElementById('explanation').style.display = 'block';
+
+        const btn = document.getElementById('play-again-btn');
+        btn.textContent = shuffledDeck.length > 0 ? 'Next case →' : 'See results →';
+        btn.style.display = 'block';
+    }
+
+    function escapeHtml(s) {
+        return String(s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+</script>
+</body>
+</html>
